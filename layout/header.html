@@ -1,0 +1,88 @@
+<header>
+    <div class="top-banner bg-primary-custom text-black text-center py-2 fw-bold small">
+        🔥 COMBO KHỦNG - GIÁ TỐT NHẤT THỊ TRƯỜNG <span class="text-danger bg-warning px-2 rounded ms-2">BIG SALE</span>
+    </div>
+
+    <div class="main-header bg-black py-3 border-bottom border-secondary">
+        <div class="container">
+            <div class="row align-items-center">
+                
+                <div class="col-md-3 text-center text-md-start mb-3 mb-md-0">
+                    <a href="/main/trangchu.html" class="text-decoration-none d-flex align-items-center justify-content-center justify-content-md-start gap-2">
+                        <i class="fa-solid fa-dumbbell text-primary-custom fa-2x"></i>
+                        <div>
+                            <h2 class="m-0 fw-bold text-white lh-1">GYM STORE</h2>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-5 mb-3 mb-md-0 position-relative search-container">
+                    <div class="input-group">
+                        <input type="text" id="searchInput" class="form-control border-0 rounded-start-pill ps-4" placeholder="Tìm kiếm sản phẩm..." autocomplete="off">
+                        <button class="btn btn-primary-custom rounded-end-pill px-4 fw-bold">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </button>
+                    </div>
+                    <div id="searchSuggestions" class="search-suggestions" style="display: none;"></div>
+                </div>
+
+                <div class="col-md-4 d-flex justify-content-center justify-content-md-end gap-3">
+                    <a href="#" class="btn text-white">
+                        <i class="fa-regular fa-heart fs-4"></i>
+                        <div class="small text-secondary mt-1">Yêu thích</div>
+                    </a>
+                    
+                    <div class="btn text-white dropdown">
+                        <div data-bs-toggle="dropdown" aria-expanded="false" class="d-flex flex-column align-items-center" style="cursor: pointer;">
+                            <i id="userIcon" class="fa-regular fa-user fs-4"></i>
+                            
+                            <div class="small text-secondary mt-1" id="userNameDisplay">Tài khoản</div>
+                        </div>
+                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark shadow mt-2" id="userDropdownMenu">
+                            <li><a class="dropdown-item" href="/login/dangnhap.html">Đăng nhập</a></li>
+                            <li><a class="dropdown-item" href="/login/dangky.html">Đăng ký</a></li>
+                        </ul>
+                    </div>
+
+                    <a href="/cart/giohang.html" class="btn text-white position-relative">
+                        <i class="fa-solid fa-cart-shopping fs-4 text-primary-custom"></i>
+                        <span id="cartCountBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none;">0</span>
+                        <div class="small text-primary-custom mt-1 fw-bold">Giỏ hàng</div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary py-0 shadow">
+        <div class="container">
+            <button class="navbar-toggler my-2" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto fw-bold text-uppercase small">
+                    <li class="nav-item dropdown bg-primary-custom px-2">
+                        <a class="nav-link text-black dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fa-solid fa-bars me-2"></i> Danh mục
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-dark shadow border-secondary" id="navbarCategoryDropdown">
+                            <li><span class="dropdown-item text-muted">Đang tải...</span></li>
+                        </ul>
+                    </li>
+                    
+                    <li class="nav-item px-2"><a class="nav-link text-white hover-primary" href="#">Showroom</a></li>
+                    <li class="nav-item px-2"><a class="nav-link text-white hover-primary" href="/product/sanpham.html">Sản phẩm</a></li>
+                    <li class="nav-item px-2"><a class="nav-link text-white hover-primary" href="#">Giới thiệu</a></li>
+                    <li class="nav-item px-2"><a class="nav-link text-warning hover-warning" href="#">Khuyến mãi</a></li>
+                    <li class="nav-item px-2"><a class="nav-link text-white hover-primary" href="#">Kiến thức</a></li>
+                </ul>
+                <div class="text-white small fw-bold py-2">
+                    <i class="fa-solid fa-phone-volume text-primary-custom me-2"></i> Hotline: 0792 728 535
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
+
+
+

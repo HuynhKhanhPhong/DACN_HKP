@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giỏ Hàng - GYM STORE</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/src/css/style.css">
+</head>
+
+<body class="bg-dark-body text-white">
+
+    <div id="header-placeholder"></div>
+
+    <section class="py-5" style="min-height: 80vh;">
+        <div class="container">
+            <h2 class="fw-bold mb-4 text-uppercase"><i class="fa-solid fa-cart-shopping text-primary-custom me-2"></i>
+                Giỏ hàng của bạn</h2>
+
+            <div id="loadingSpinner" class="text-center py-5">
+                <div class="spinner-border text-primary-custom"></div>
+            </div>
+            <div id="emptyCartMessage" class="text-center py-5 d-none">
+                <img src="https://cdn-icons-png.flaticon.com/512/11329/11329060.png" style="width: 100px; opacity: 0.5;"
+                    class="mb-3">
+                <h5>Giỏ hàng của bạn đang trống</h5>
+                <a href="/product/sanpham.html" class="btn btn-primary-custom mt-3 fw-bold">Mua sắm ngay</a>
+            </div>
+
+            <div id="cartContent" class="row g-4 d-none">
+                <div class="col-lg-8">
+                    <div class="card bg-black border-secondary mb-3">
+                        <div class="card-header bg-transparent border-secondary text-secondary small fw-bold">
+                            DANH SÁCH SẢN PHẨM (<span id="itemCount">0</span>)
+                        </div>
+                        <div class="card-body p-0" id="cartItemsContainer"></div>
+                    </div>
+                </div>
+
+                <!-- TÓM TẮT ĐƠN HÀNG (Sửa đổi để tính phí ship/voucher) -->
+                <div class="col-lg-4">
+                    <div class="card bg-black border-secondary sticky-top" style="top: 20px;">
+                        <div
+                            class="card-header bg-transparent border-secondary fw-bold text-uppercase text-primary-custom">
+                            Tóm tắt đơn hàng
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-4 position-relative">
+                                <label class="form-label small text-secondary fw-bold">Mã Giảm Giá</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="voucherCode" placeholder="Nhập mã..."
+                                        style="border-radius: 8px 0 0 8px;">
+                                    <button class="btn btn-primary-custom fw-bold" type="button"
+                                        onclick="applyVoucher()">Áp Dụng</button>
+                                </div>
+                                <div id="voucherMessage" class="small mt-1 text-danger"></div>
+
+                                <div id="suggestionBox" class="list-group position-absolute w-100 mt-1 d-none"
+                                    style="z-index: 100;">
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-secondary">Tổng tiền hàng:</span>
+                                <span class="fw-bold" id="totalItemsPrice">0đ</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-secondary">Giảm giá Voucher:</span>
+                                <span class="fw-bold text-danger" id="discountValue">- 0đ</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-3">
+                                <span class="text-secondary">Phí vận chuyển:</span>
+                                <span class="fw-bold text-warning" id="shippingFee">Đang tính...</span>
+                            </div>
+
+                            <hr class="border-secondary">
+
+                            <div class="d-flex justify-content-between mb-4 align-items-center">
+                                <span class="fw-bold text-danger fs-5">TỔNG THANH TOÁN:</span>
+                                <span class="fw-bold fs-4 text-danger" id="finalTotal">0đ</span>
+                            </div>
+                            <button onclick="goToCheckout()"
+                                class="btn btn-primary-custom w-100 py-3 fw-bold text-uppercase shadow-sm">
+                                TIẾN HÀNH THANH TOÁN
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Common.js chứa formatCurrency, initializeHeaderLogic, addToCart -->
+    <script src="/src/js/main.js"></script>
+
+    <script>
+        let cartItems = [];
+        let user = null;
+        let currentDiscount = 0;
+        let currentShippingFee = 0; // Sẽ được tính lại trong goToCheckout (nếu có tọa độ)
+        let itemsTotal = 0;
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            // Load Layout
+            try {
+                const headerRes = await fetch('/layout/header.html');
+                if (headerRes.ok) document.getElementById('header-placeholder').innerHTML = await headerRes.text();
+                const footerRes = await fetch('/layout/footer.html');
+                if (footerRes.ok) document.getElementById('footer-placeholder').innerHTML = await footerRes.text();
+                initializeHeaderLogic();
+            } catch (e) { }
+
+            // Check Login
+            const userStr = localStorage.getItem('user');
+            if (!userStr) {
+                alert("Vui lòng đăng nhập để xem giỏ hàng!");
+                window.location.href = "/dangnhap";
+                return;
+            }
+
+            const userData = JSON.parse(userStr);
+            user = userData.user || userData;
+            const userId = user.Ma_Nguoi_Dung || user.maNguoiDung || user.id;
+
+            loadCart(userId);
+        });
+
+        // --- 1. LOAD DATA ---
+        async function loadCart(userId) {
+            const spinner = document.getElementById('loadingSpinner');
+            const content = document.getElementById('cartContent');
+
+            try {
+                const res = await fetch(`/api/giohang/detail/${userId}`);
+                const data = await res.json();
+
+                spinner.classList.add('d-none');
+
+                if (data.success && data.items.length > 0) {
+                    cartItems = data.items;
+                    renderCartItems();
+
+                    // Tính phí ship ban đầu (fallback)
+                    calculateFinalTotals();
+
+                    content.classList.remove('d-none');
+                    document.getElementById('emptyCartMessage').classList.add('d-none');
+                } else {
+                    cartItems = [];
+                    content.classList.add('d-none');
+                    document.getElementById('emptyCartMessage').classList.remove('d-none');
+                }
+                if (typeof updateCartBadge === 'function') updateCartBadge();
+            } catch (err) {
+                console.error(err);
+                spinner.innerHTML = '<div class="text-danger">Lỗi tải giỏ hàng</div>';
+            }
+        }
+
+        // --- 2. RENDER VÀ TÍNH TỔNG TIỀN HÀNG ---
+        function renderCartItems() {
+            const container = document.getElementById('cartItemsContainer');
+            let html = '';
+            itemsTotal = 0; // Reset tổng tiền hàng
+
+            cartItems.forEach(item => {
+                const img = item.Hinh_Anh ? `/src/${item.Hinh_Anh}` : "https://placehold.co/100";
+                const subTotal = item.Gia_Thanh || (item.So_Luong * item.Gia_Ban);
+                itemsTotal += subTotal; // Cộng dồn tổng tiền hàng
+
+                let variants = [];
+                if (item.Ten_Huong) variants.push(item.Ten_Huong);
+                if (item.Ten_Trong_Luong) variants.push(item.Ten_Trong_Luong);
+                const variantText = variants.join(' - ');
+
+                html += `
+          <div class="cart-item p-3 border-bottom border-secondary d-flex gap-3 align-items-center">
+            <img src="${img}" class="cart-item-img shadow-sm" alt="${item.Ten_San_Pham}">
+            <div class="flex-grow-1">
+              <a href="/chitietsp?id=${item.Ma_San_Pham}" class="text-white text-decoration-none fw-bold hover-primary text-truncate-2">${item.Ten_San_Pham}</a>
+              <div class="small text-secondary mb-1">${variantText}</div>
+              <div class="fw-bold text-primary-custom">${formatCurrency(item.Gia_Ban)}</div>
+            </div>
+            <div class="d-flex align-items-center">
+              <div class="input-group border border-secondary rounded-3 bg-dark" style="width: 110px;">
+                <button class="btn btn-outline-secondary border-0 text-white btn-sm" onclick="updateQuantity(${item.Ma_Chi_Tiet}, -1, ${item.So_Luong})">-</button>
+                <input type="number" class="qty-input form-control-sm fw-bold" value="${item.So_Luong}" readonly>
+                <button class="btn btn-outline-secondary border-0 text-white btn-sm" onclick="updateQuantity(${item.Ma_Chi_Tiet}, 1, ${item.So_Luong})">+</button>
+              </div>
+            </div>
+            <div class="text-end ms-3" style="min-width: 100px;">
+              <div class="fw-bold text-white">${formatCurrency(subTotal)}</div>
+            </div>
+            <button class="btn btn-link text-secondary hover-danger p-2" onclick="removeItem(${item.Ma_Chi_Tiet})">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        `;
+            });
+
+            container.innerHTML = html;
+            document.getElementById('itemCount').innerText = cartItems.length;
+            document.getElementById('totalItemsPrice').innerText = formatCurrency(itemsTotal);
+
+            // Luôn gọi tính tổng cuối cùng sau khi render
+            calculateFinalTotals();
+        }
+
+        // --- 3. LOGIC TÍNH PHÍ SHIP VÀ TỔNG CỘNG ---
+        async function calculateFinalTotals() {
+            // Logic tính phí ship
+            currentShippingFee = (itemsTotal >= 2000000) ? 0 : 30000;
+
+            const finalTotal = itemsTotal + currentShippingFee - currentDiscount;
+
+            document.getElementById('discountValue').innerText = `- ${formatCurrency(currentDiscount)}`;
+            document.getElementById('shippingFee').innerText = currentShippingFee === 0
+                ? 'Freeship'
+                : formatCurrency(currentShippingFee);
+            document.getElementById('finalTotal').innerText = formatCurrency(finalTotal);
+        }
+
+        // --- 4. ÁP DỤNG VOUCHER ---
+        async function applyVoucher() {
+            const code = document.getElementById('voucherCode').value.trim().toUpperCase();
+            const msgEl = document.getElementById('voucherMessage');
+            msgEl.innerText = '';
+
+            if (code === "") return;
+
+            try {
+                // Gọi API kiểm tra Voucher 
+                const res = await fetch('/api/giohang/check-voucher', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code, totalAmount: itemsTotal })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    currentDiscount = data.discount;
+                    msgEl.innerText = `Giảm ${formatCurrency(data.discount)} (Mã: ${code})`;
+                    msgEl.classList.replace('text-danger', 'text-success');
+                } else {
+                    currentDiscount = 0;
+                    msgEl.innerText = data.message;
+                    msgEl.classList.replace('text-success', 'text-danger');
+                }
+                calculateFinalTotals();
+
+            } catch (e) {
+                msgEl.innerText = "Lỗi kết nối kiểm tra mã.";
+                console.error(e);
+            }
+        }
+
+        // --- 5. LOGIC GPS  ---
+        function checkGeolocation() {
+            return new Promise(resolve => {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            currentShippingFee = 0;
+                            document.getElementById('shippingFee').innerText = 'Freeship';
+                            resolve();
+                        },
+                        (error) => {
+                            console.warn("Lỗi lấy GPS: " + error.message);
+                            resolve();
+                        },
+                        { timeout: 5000 }
+                    );
+                } else {
+                    resolve();
+                }
+            });
+        }
+
+
+        // --- 6. ACTIONS  ---
+        async function updateQuantity(maChiTiet, delta, currentQty) {
+            const newQty = currentQty + delta;
+            if (newQty < 1) return;
+
+            const item = cartItems.find(i => i.Ma_Chi_Tiet === maChiTiet);
+            if (item) {
+                if (delta > 0 && item.Ton_Kho && newQty > item.Ton_Kho) {
+                    alert(`Kho chỉ còn ${item.Ton_Kho} sản phẩm!`);
+                    return;
+                }
+                item.So_Luong = newQty;
+                renderCartItems();
+            }
+
+            try {
+                const userId = user.Ma_Nguoi_Dung || user.maNguoiDung || user.id;
+
+                await fetch('/api/giohang', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ maNguoiDung: userId, maChiTiet: maChiTiet, soLuongMoi: newQty, type: 'UPDATE' })
+                });
+
+
+                loadCart(userId);
+
+            } catch (err) {
+                console.error(err);
+                loadCart(userId);
+            }
+        }
+
+        async function removeItem(maChiTiet) {
+            if (!confirm("Bạn muốn xóa sản phẩm này?")) return;
+
+            const userId = user.Ma_Nguoi_Dung || user.maNguoiDung || user.id;
+            try {
+                const res = await fetch('/api/giohang', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ maNguoiDung: userId, maChiTiet: maChiTiet })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    loadCart(userId);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Lỗi xóa sản phẩm");
+            }
+        }
+
+        // --- 7. CHUYỂN TRANG THANH TOÁN  ---
+        function goToCheckout() {
+            if (cartItems.length === 0) return alert("Giỏ hàng trống!");
+
+            // Lấy thông tin Voucher đã áp dụng
+            const voucherCode = document.getElementById('voucherCode').value.trim() || '';
+
+            // Lấy thông tin về tổng tiền và phí ship đã tính
+            const finalTotalElement = document.getElementById('finalTotal');
+            const subTotalElement = document.getElementById('totalItemsPrice');
+            const discountValueElement = document.getElementById('discountValue');
+            const shippingFeeElement = document.getElementById('shippingFee');
+
+            // --- QUAN TRỌNG: LÀM SẠCH CHUỖI TIỀN TỆ TRƯỚC KHI GỬI ĐI ---
+
+            const cleanNumber = (text) => {
+                // Loại bỏ tất cả ký tự không phải số [0-9]
+                let num = text.replace(/[^\d]/g, '');
+                return parseFloat(num) || 0;
+            };
+
+            const rawSubTotal = cleanNumber(subTotalElement.innerText);
+            // Giảm giá cần giữ dấu trừ để phân biệt với SubTotal nếu cần, nhưng parseFloat sẽ tự xử lý
+            const rawDiscount = cleanNumber(discountValueElement.innerText);
+
+            // Xử lý Phí Ship
+            const shippingText = shippingFeeElement.innerText.toLowerCase();
+            const rawShippingFee = shippingText.includes('freeship') ? 0 : cleanNumber(shippingText);
+
+            // Tính lại tổng cuối cùng để đảm bảo khớp, dùng raw number
+            const rawFinalTotal = rawSubTotal - rawDiscount + rawShippingFee;
+
+            // Chuẩn bị dữ liệu chi tiết sản phẩm (cần Ma_Chi_Tiet, So_Luong, Gia_Ban/Don_Gia)
+            const itemsData = cartItems.map(item => ({
+                maChiTiet: item.Ma_Chi_Tiet,
+                soLuong: item.So_Luong,
+                donGia: item.Gia_Ban, // Lấy đơn giá gốc
+
+                Ten_San_Pham: item.Ten_San_Pham,
+                Ten_Huong: item.Ten_Huong || 'Tiêu chuẩn',
+            }));
+
+            // Mã hóa dữ liệu Giỏ hàng chi tiết và gửi đi qua URL
+            const encodedItems = encodeURIComponent(JSON.stringify(itemsData));
+
+            // Tạo URL với tất cả thông tin cần thiết, SỬ DỤNG GIÁ TRỊ SỐ NGUYÊN ĐÃ LÀM SẠCH
+            const checkoutUrl = `/payment/thanhtoan.html?` +
+                `items=${encodedItems}&` +
+                `subTotal=${rawSubTotal}&` +
+                `discount=${rawDiscount}&` +
+                `shippingFee=${rawShippingFee}&` +
+                `finalTotal=${rawFinalTotal}&` +
+                `voucherCode=${voucherCode}`;
+
+            window.location.href = checkoutUrl;
+        }
+        const voucherInput = document.getElementById('voucherCode');
+        const suggestionBox = document.getElementById('suggestionBox');
+        let timeout = null;
+
+        voucherInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim().toUpperCase();
+
+            // Clear timeout cũ để chỉ gọi API sau khi người dùng ngừng gõ
+            clearTimeout(timeout);
+
+            if (query.length < 2) {
+                suggestionBox.classList.add('d-none');
+                return;
+            }
+
+            timeout = setTimeout(() => {
+                fetchSuggestions(query);
+            }, 300); // Đợi 300ms sau khi ngừng gõ
+        });
+
+
+        async function fetchSuggestions(query) {
+            // itemsTotal đã được tính toán trong loadCart()
+            const url = `/api/giohang/suggest-vouchers?query=${query}&totalAmount=${itemsTotal}`;
+
+            try {
+                const res = await fetch(url);
+                const suggestions = await res.json();
+
+                if (suggestions.length > 0) {
+                    renderSuggestions(suggestions);
+                } else {
+                    suggestionBox.classList.add('d-none');
+                }
+            } catch (e) {
+                console.error("Lỗi fetch gợi ý:", e);
+                suggestionBox.classList.add('d-none');
+            }
+        }
+
+        function renderSuggestions(suggestions) {
+            let html = '';
+            suggestions.forEach(voucher => {
+                let value = '';
+                if (voucher.So_Tien_Giam > 0) {
+                    value = `-${formatCurrency(voucher.So_Tien_Giam)}`;
+                } else if (voucher.Phan_Tram_Giam > 0) {
+                    value = `-${voucher.Phan_Tram_Giam}%`;
+                }
+
+                // Tạo nút gợi ý có thể click
+                html += `
+            <button type="button" class="list-group-item list-group-item-action bg-dark text-white border-secondary small py-2" 
+                onclick="selectSuggestion('${voucher.Ma_Giam_Gia}')">
+                <span class="fw-bold">${voucher.Ma_Giam_Gia}</span> (${value} | Min: ${formatCurrency(voucher.Gia_Tri_Toi_Thieu)})
+            </button>
+        `;
+            });
+
+            suggestionBox.innerHTML = html;
+            suggestionBox.classList.remove('d-none');
+        }
+
+        // Hàm chọn gợi ý và tự động áp dụng
+        window.selectSuggestion = function (code) {
+            voucherInput.value = code;
+            suggestionBox.classList.add('d-none');
+            applyVoucher(); // Gọi hàm áp dụng voucher đã có
+        }
+
+        // Thêm lắng nghe để ẩn hộp gợi ý khi click ra ngoài
+        document.addEventListener('click', (e) => {
+            if (!suggestionBox.contains(e.target) && e.target !== voucherInput) {
+                suggestionBox.classList.add('d-none');
+            }
+        });
+    </script>
+</body>
+
+</html>

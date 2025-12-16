@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GYM STORE - Trang Chủ</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/src/css/style.css">
+
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header-placeholder"></div>
+<main>
+<!-- HERO SLIDER -->
+<section class="hero-section bg-dark-body py-4">
+    <div class="container">
+        <div class="row g-3">
+            <!-- Carousel -->
+            <div class="col-lg-8">
+                <div id="heroCarousel" class="carousel slide shadow-lg rounded-4 overflow-hidden border border-secondary" data-bs-ride="carousel">
+                    <div class="carousel-inner">
+                        <div class="carousel-item active">
+                            <img src="https://placehold.co/850x400/0a0a0a/00e676?text=BIG+SALE+30%25" class="d-block w-100">
+                        </div>
+                        <div class="carousel-item">
+                            <img src="https://placehold.co/850x400/0a0a0a/ffab00?text=NEW+ARRIVAL" class="d-block w-100">
+                        </div>
+                    </div>
+                    <button class="carousel-control-prev" data-bs-target="#heroCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
+                    <button class="carousel-control-next" data-bs-target="#heroCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
+                </div>
+            </div>
+            <!-- Side Banners -->
+            <div class="col-lg-4 d-flex flex-column gap-3">
+                <div class="h-50 rounded-4 overflow-hidden shadow-sm border border-secondary">
+                    <img src="https://placehold.co/420x195/1e1e1e/ffffff?text=Tang+Suc+Manh" class="w-100 h-100 object-fit-cover">
+                </div>
+                <div class="h-50 rounded-4 overflow-hidden shadow-sm border border-secondary">
+                    <img src="https://placehold.co/420x195/1e1e1e/ffffff?text=Phu+Kien" class="w-100 h-100 object-fit-cover">
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CATEGORIES  -->
+<section class="categories-section py-5 bg-black border-top border-secondary">
+    <div class="container text-center">
+        <h4 class="text-uppercase fw-bold text-white mb-4">Danh mục nổi bật</h4>
+        <div id="category-list" class="d-flex flex-wrap justify-content-center gap-4 mt-4">
+            <div class="spinner-border text-primary-custom"></div>
+        </div>
+    </div>
+</section>
+
+<!--  BEST SELLERS  -->
+<section class="products-section py-5 bg-dark-body">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4 border-bottom border-secondary pb-2">
+            <h3 class="text-uppercase fw-bold text-primary-custom mb-0">
+                <i class="fa-solid fa-fire text-danger me-2"></i>Sản phẩm bán chạy
+            </h3>
+            <a href="/product/sanpham.html" class="text-decoration-none text-white small hover-primary">
+                Xem tất cả <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <!-- Product Grid -->
+        <div id="product-list" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3">
+            <div class="col-12 text-center py-5 text-white">Đang tải dữ liệu...</div>
+        </div>
+    </div>
+</section>
+</main>
+<!--  FOOTER  -->
+<div id="footer-placeholder"></div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/src/js/main.js"></script>
+
+<script>
+    // --- HÀM LOAD LAYOUT (Header + Footer) ---
+    async function loadLayout() {
+        try {
+            // 1. Tải HTML Header
+            const headerRes = await fetch('/layout/header.html');
+            if(headerRes.ok) {
+                document.getElementById('header-placeholder').innerHTML = await headerRes.text();
+            }
+
+            // 2. Tải HTML Footer
+            const footerRes = await fetch('/layout/footer.html');
+            if(footerRes.ok) {
+                document.getElementById('footer-placeholder').innerHTML = await footerRes.text();
+            }
+
+            // 3. Sau khi HTML đã có, KHỞI TẠO LOGIC CHUNG (Login, Search, Cart) từ common.js
+            initializeHeaderLogic(); 
+
+        } catch (error) {
+            console.error("Lỗi load layout:", error);
+        }
+    }
+
+    // ---  TRANG CHỦ ---
+    document.addEventListener("DOMContentLoaded", async () => {
+        
+        await loadLayout();
+
+        // Bước 2: Load dữ liệu nội dung trang chủ
+        try {
+            const res = await fetch("/api/sanpham");
+            if (!res.ok) throw new Error('Lỗi server');
+            const data = await res.json();
+
+            // Render nội dung
+            if (data.categories) {
+                renderNavbarCategories(data.categories); 
+                renderBodyCategories(data.categories);   
+            }
+            if (data.products) {
+                renderProducts(data.products);
+            }
+
+        } catch (err) {
+            console.error(err);
+            document.getElementById("product-list").innerHTML = '<div class="col-12 text-center text-danger">Lỗi kết nối server.</div>';
+        }
+    });
+
+    // --- CÁC HÀM RENDER ---
+
+    // Render Dropdown Menu trên Navbar 
+    function renderNavbarCategories(list) {
+        const dropdown = document.getElementById("navbarCategoryDropdown");
+        if(dropdown) {
+            dropdown.innerHTML = list.map(cat => 
+                `<li><a class="dropdown-item text-white" href="/product/sanpham.html?cat=${cat.Ma_Danh_Muc}">${cat.Ten_Danh_Muc}</a></li>`
+            ).join("");
+        }
+    }
+
+    function renderBodyCategories(list) {
+    const wrap = document.getElementById("category-list");
+    if (!wrap) return;
+
+    wrap.innerHTML = list.slice(0, 5).map(cat => {
+        // 1. Xử lý đường dẫn ảnh
+        // Giả sử ảnh bạn lưu trong thư mục /src/ (giống như sản phẩm)
+        // Nếu bạn lưu ở /uploads/ thì sửa thành `/uploads/${cat.Hinh_Anh}`
+        const hasImage = cat.Hinh_Anh && cat.Hinh_Anh !== "";
+        const imgUrl = `/src/${cat.Hinh_Anh}`; 
+
+        // 2. Quyết định hiển thị Ảnh hay Icon
+        const innerContent = hasImage 
+            ? `<img src="${imgUrl}" alt="${cat.Ten_Danh_Muc}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"> 
+               <i class="fa-solid fa-dumbbell fs-2 text-secondary" style="display:none;"></i>` 
+            : `<i class="fa-solid fa-dumbbell fs-2 text-secondary"></i>`;
+
+        return `
+            <div class="category-item text-center" style="width: 110px; cursor: pointer;" onclick="window.location.href='/product/sanpham.html?cat=${cat.Ma_Danh_Muc}'">
+                
+                <div class="cat-circle bg-dark-subtle border border-secondary rounded-circle d-flex align-items-center justify-content-center mb-2 mx-auto" 
+                     style="width: 80px; height: 80px; transition: 0.3s; overflow: hidden;"> ${innerContent}
+
+                </div>
+                
+                <span class="text-secondary fw-bold small d-block text-truncate">${cat.Ten_Danh_Muc}</span>
+            </div>
+            `;
+        }).join("");
+    }
+
+    // Render Danh Sách Sản Phẩm
+    function renderProducts(list) {
+    const wrap = document.getElementById("product-list");
+    if (list.length === 0) {
+        wrap.innerHTML = '<div class="col-12 text-center text-white">Chưa có sản phẩm nào.</div>';
+        return;
+    }
+
+    wrap.innerHTML = list.map((p, i) => {
+        // Xử lý ảnh & Giá
+        const img = p.Hinh_Anh ? `/src/${p.Hinh_Anh}` : "https://placehold.co/300x300";
+        let price = p.Gia_Ban_Hien_Tai || p.Gia_Goc || 0;
+        let oldPrice = p.Gia_Goc || 0;
+        const isSale = price < oldPrice && oldPrice > 0;
+        const discountPercent = isSale ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
+
+        return `
+            <div class="col">
+                <div class="card h-100 bg-card-dark border border-secondary position-relative product-card overflow-hidden shadow-sm">
+                    ${i < 5 ? `<div class="position-absolute top-0 end-0 bg-danger text-white px-2 py-1 small fw-bold rounded-bottom-start z-2">Top ${i + 1}</div>` : ""}
+                    ${isSale ? `<div class="position-absolute top-0 start-0 bg-warning text-dark px-2 py-1 small fw-bold rounded-bottom-end z-2">-${discountPercent}%</div>` : ""}
+
+                    <div class="card-img-wrapper bg-white p-3 d-flex align-items-center justify-content-center" style="height:220px;">
+                        <a href="/product/chitietsp.html?id=${p.Ma_San_Pham}" class="d-block w-100 h-100 d-flex align-items-center justify-content-center">
+                            <img src="${img}" class="img-fluid product-img" style="max-height: 100%; object-fit: contain;" alt="${p.Ten_San_Pham}">
+                        </a>
+                    </div>
+
+                    <div class="card-body d-flex flex-column p-3 text-start">
+                        <a href="#" class="product-brand text-decoration-none text-muted small text-uppercase fw-bold mb-1">${p.Thuong_Hieu || "GYM STORE"}</a>
+                        <a href="/product/chitietsp.html?id=${p.Ma_San_Pham}" class="product-title-link fw-bold text-white text-decoration-none mb-2 text-truncate-2">${p.Ten_San_Pham}</a>
+                        
+                        <div class="mt-auto">
+                            <div>
+                                <span class="price-current text-danger fw-bold fs-5">${formatCurrency(price)}</span>
+                                ${isSale ? `<span class="text-decoration-line-through text-secondary small ms-2">${formatCurrency(oldPrice)}</span>` : ''} 
+                            </div>
+                            
+                            <a href="/product/chitietsp.html?id=${p.Ma_San_Pham}" class="btn btn-primary-custom w-100 mt-3 btn-sm fw-bold">
+                                <i class="fa-solid fa-eye"></i> Xem chi tiết
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+</script>
+
+</body>
+</html>

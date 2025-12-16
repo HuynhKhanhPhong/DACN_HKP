@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi Tiết Đơn Hàng</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/src/css/style.css">
+</head>
+
+<body class="bg-dark-body text-white">
+
+    <div id="header-placeholder"></div>
+
+    <div class="container py-3 border-bottom border-secondary">
+        <a href="/donhang" class="back-btn">
+            <i class="fa-solid fa-arrow-left me-2"></i> Quay lại lịch sử
+        </a>
+    </div>
+
+    <section class="py-5" style="min-height: 80vh;">
+        <div class="container">
+            <div id="loadingSpinner" class="text-center py-5">
+                <div class="spinner-border text-primary-custom"></div>
+            </div>
+
+            <div id="orderDetailContent" class="d-none">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+                    <div>
+                        <h3 class="fw-bold mb-1 text-white">Đơn hàng <span id="orderIdDisplay">#DH...</span></h3>
+                        <div class="text-secondary small">Ngày đặt: <span id="orderDate">...</span></div>
+                    </div>
+                    <div id="orderStatusBadge" class="badge fs-6 p-2 mt-2 mt-md-0">...</div>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-lg-4">
+                        <div class="card bg-black border-secondary h-100">
+                            <div
+                                class="card-header bg-transparent border-secondary fw-bold text-uppercase text-primary-custom">
+                                <i class="fa-solid fa-location-dot me-2"></i> Thông tin nhận hàng
+                            </div>
+                            <div class="card-body">
+                                <h6 class="fw-bold text-white" id="receiverName">...</h6>
+                                <p class="text-secondary mb-1" id="receiverPhone">...</p>
+                                <p class="text-secondary mb-3" id="receiverAddress">...</p>
+
+                                <hr class="border-secondary">
+
+                                <div class="mb-3">
+                                    <div class="small text-secondary text-uppercase fw-bold mb-1">Thanh toán:</div>
+                                    <div class="fw-bold text-white" id="paymentMethodDisplay">...</div>
+                                </div>
+
+                                <div class="small text-secondary text-uppercase fw-bold mb-1">Ghi chú:</div>
+                                <div class="fst-italic text-muted" id="orderNote">Không có ghi chú</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-8">
+                        <div class="card bg-black border-secondary">
+                            <div
+                                class="card-header bg-transparent border-secondary fw-bold text-uppercase text-primary-custom">
+                                <i class="fa-solid fa-box-open me-2"></i> Danh sách sản phẩm
+                            </div>
+                            <div class="card-body p-0">
+                                <div id="orderItemsList"></div>
+                            </div>
+                            <div class="card-footer bg-transparent border-secondary p-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-secondary">Tổng tiền hàng</span>
+                                    <span class="text-white fw-bold" id="subTotalPrice">0đ</span>
+                                </div>
+
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-secondary">Giảm giá Voucher</span>
+                                    <span class="text-danger fw-bold" id="voucherDiscount">- 0đ</span>
+                                </div>
+
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-secondary">Phí vận chuyển</span>
+                                    <span class="text-success" id="shippingFee">0đ</span>
+                                </div>
+
+                                <hr class="border-secondary">
+
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold text-white fs-5">Tổng cộng</span>
+                                    <span class="fw-bold text-danger fs-4" id="totalPrice">0đ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+    </section>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/src/js/main.js"></script>
+
+    <script>
+        function renderStatusBadge(s) {
+            let cls = 'secondary';
+            if (s === 'Chờ xác nhận') cls = 'warning text-dark';
+            else if (s === 'Đã xác nhận' || s === 'Đang giao') cls = 'info text-dark';
+            else if (s.includes('hủy') || s === 'Trả hàng/Hoàn tiền') cls = 'danger';
+            else if (s.includes('giao') || s.includes('thành công')) cls = 'success';
+
+            // Trả về HTML badge (sử dụng class bootstrap)
+            const bgClass = cls.includes('text-dark') ? cls.split(' ')[0] : cls;
+            return `<span class="badge bg-${bgClass} p-2 text-uppercase">${s}</span>`;
+        }
+
+        // --- Logic khởi tạo và tải chi tiết đơn hàng ---
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                const headerRes = await fetch('/layout/header.html');
+                if (headerRes.ok) document.getElementById('header-placeholder').innerHTML = await headerRes.text();
+                const footerRes = await fetch('/layout/footer.html');
+                if (footerRes.ok) document.getElementById('footer-placeholder').innerHTML = await footerRes.text();
+                initializeHeaderLogic(); // Giả định hàm này tồn tại trong main.js
+            } catch (e) { }
+
+            const params = new URLSearchParams(window.location.search);
+            const orderId = params.get('id');
+
+            if (!orderId) {
+                alert("Không tìm thấy mã đơn hàng");
+                window.location.href = "/donhang";
+                return;
+            }
+
+            const userStr = localStorage.getItem('user');
+            if (!userStr) {
+                window.location.href = "/dangnhap";
+                return;
+            }
+            const userData = JSON.parse(userStr);
+            const token = userData.token || "";
+
+            loadOrderDetails(orderId, token);
+        });
+
+        async function loadOrderDetails(orderId, token) {
+            const spinner = document.getElementById('loadingSpinner');
+            const content = document.getElementById('orderDetailContent');
+
+            try {
+                // SỬ DỤNG API ĐỂ LẤY CHI TIẾT
+                const res = await fetch(`/api/donhang/details/${orderId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                if (data.orderInfo) {
+                    const info = data.orderInfo;
+                    const items = data.items || [];
+
+                    // 1. TÍNH TỔNG TIỀN HÀNG GỐC (Trước giảm giá)
+                    const subTotalCalculated = items.reduce((sum, item) => sum + (item.So_Luong * item.Don_Gia), 0);
+
+
+                    // 2. LẤY GIÁ TRỊ VÀ CHUẨN HÓA SỐ
+                    // Cần xác nhận API trả về Tong_Giam_Gia_Voucher (hoặc tên cột tương đương của Gia_Tri_Giam)
+                    const totalDiscount = info.Tong_Giam_Gia_Voucher || 0; // Giá trị giảm (VD: 30000)
+                    const shippingFee = info.Phi_Giao_Hang || 0;         // Phí ship (VD: 0)
+
+                    // CHUYỂN CÁC GIÁ TRỊ NÀY SANG SỐ để đảm bảo phép toán không bị lỗi (nếu API trả về chuỗi)
+                    const numDiscount = parseFloat(totalDiscount) || 0;
+                    const numShippingFee = parseFloat(shippingFee) || 0;
+                    const numSubTotal = parseFloat(subTotalCalculated) || 0; // Đảm bảo tổng tiền hàng là số
+
+                    // 3. TÍNH TOÁN LẠI TỔNG CỘNG CHÍNH XÁC
+                    // Công thức: Tổng tiền hàng - Giảm giá + Phí Ship
+                    const finalTotalCalculated = numSubTotal - numDiscount + numShippingFee;
+
+                    // Lấy giá trị Tổng cộng từ API làm dự phòng (có thể là 0)
+                    const apiTotal = parseFloat(info.Tong_Tien) || 0;
+
+                    // Sử dụng giá trị tính toán, TRỪ KHI giá trị API đã được tính toán đúng (và lớn hơn giá trị tính toán lại bị lỗi)
+                    let finalTotalToDisplay = finalTotalCalculated;
+
+                    // Nếu tổng tính toán ra 0, nhưng API có giá trị khác 0, ta ưu tiên dùng API.
+                    if (finalTotalCalculated <= 0 && apiTotal > 0) {
+                        finalTotalToDisplay = apiTotal;
+                    }
+                    // Ngược lại, nếu tính toán lại ra kết quả hợp lệ (>0), ta dùng nó.
+                    else if (finalTotalCalculated > 0) {
+                        finalTotalToDisplay = finalTotalCalculated;
+                    }
+
+                    // 3. Fill Thông tin Header và Trạng Thái
+                    document.getElementById('orderIdDisplay').innerText = `#DH${info.Ma_Don_Hang}`;
+                    document.getElementById('orderDate').innerText = new Date(info.Ngay_Dat).toLocaleString('vi-VN', {
+                        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                    }).replace(',', '');
+
+                    // HIỂN THỊ TRẠNG THÁI
+                    document.getElementById('orderStatusBadge').innerHTML = renderStatusBadge(info.Trang_Thai_Don_Hang);
+
+                    // 4. Fill Thông tin nhận hàng
+                    document.getElementById('receiverName').innerText = info.Ten_Nguoi_Nhan;
+                    document.getElementById('receiverPhone').innerText = info.SDT_Nguoi_Nhan;
+                    document.getElementById('receiverAddress').innerText = info.Dia_Chi_Giao;
+                    document.getElementById('orderNote').innerText = info.Ghi_Chu_Hoac_Ly_Do || 'Không có ghi chú';
+                    document.getElementById('paymentMethodDisplay').innerText = info.Phuong_Thuc_Thanh_Toan || 'Chưa rõ';
+
+                    // 5. Fill Danh sách sản phẩm
+                    const itemsContainer = document.getElementById('orderItemsList');
+                    itemsContainer.innerHTML = items.map(item => {
+                        const img = item.Hinh_Anh ? `/src/${item.Hinh_Anh}` : "https://placehold.co/100";
+                        const itemDetail = `${item.Ten_Huong || ''} ${item.Ten_Trong_Luong ? '- ' + item.Ten_Trong_Luong : ''}`;
+                        return `
+                        <div class="d-flex gap-3 p-3 border-bottom border-secondary align-items-center">
+                            <img src="${img}" style="width: 70px; height: 70px; object-fit: contain; background: #fff; border-radius: 6px;" class="shadow-sm">
+                            <div class="flex-grow-1">
+                                <div class="fw-bold text-white">${item.Ten_San_Pham}</div>
+                                <div class="text-secondary small">${itemDetail}</div>
+                                <div class="text-white small">x${item.So_Luong}</div>
+                            </div>
+                            <div class="fw-bold text-primary-custom">${formatCurrency(item.Don_Gia)}</div>
+                        </div>
+                        `;
+                    }).join('');
+
+                    // 6. Tổng tiền
+                    document.getElementById('subTotalPrice').innerText = formatCurrency(subTotalCalculated);
+                    document.getElementById('voucherDiscount').innerText = `- ${formatCurrency(totalDiscount)}`;
+                    document.getElementById('shippingFee').innerText = formatCurrency(shippingFee);
+                    document.getElementById('totalPrice').innerText = formatCurrency(finalTotalToDisplay);
+
+                    spinner.classList.add('d-none');
+                    content.classList.remove('d-none');
+                } else {
+                    alert("Không tải được thông tin đơn hàng");
+                }
+
+            } catch (err) {
+                console.error(err);
+                spinner.innerHTML = '<div class="text-danger">Lỗi tải dữ liệu</div>';
+            }
+        }
+    </script>
+</body>
+
+</html>

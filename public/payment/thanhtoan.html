@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh Toán - GYM STORE</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/src/css/style.css">
+</head>
+
+<body class="bg-dark-body text-white">
+
+    <div id="header-placeholder"></div>
+
+    <section class="py-5">
+        <div class="container">
+            <h2 class="fw-bold mb-4 text-uppercase text-center">Thanh Toán</h2>
+
+            <div class="row g-5">
+
+                <!-- THÔNG TIN NGƯỜI NHẬN -->
+                <div class="col-lg-7">
+                    <div class="card bg-black border-secondary p-4">
+                        <h5 class="mb-3 fw-bold text-primary-custom">1. Thông tin người nhận</h5>
+
+                        <form id="checkoutForm">
+                            <div class="mb-3">
+                                <label class="form-label text-secondary">Họ và tên</label>
+                                <input type="text" class="form-control" id="fullName" required>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label text-secondary">Số điện thoại</label>
+                                    <input type="tel" class="form-control" id="phoneNumber" required>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label text-secondary">Email</label>
+                                    <input type="email" class="form-control" id="email">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label text-secondary">Địa chỉ nhận hàng</label>
+                                <input type="text" class="form-control" id="address" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label text-secondary">Ghi chú đơn hàng</label>
+                                <textarea class="form-control" id="note" rows="2"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- ĐƠN HÀNG -->
+                <div class="col-lg-5">
+
+                    <div class="card bg-black border-secondary p-4 mb-3">
+                        <h5 class="mb-3 fw-bold text-primary-custom">2. Đơn hàng của bạn</h5>
+
+                        <div id="orderSummaryList" style="max-height:200px;overflow-y:auto;">
+                            <div class="text-secondary text-center small">Đang tải chi tiết sản phẩm...</div>
+                        </div>
+
+                        <hr class="border-secondary">
+
+                        <div class="d-flex justify-content-between text-secondary mb-2">
+                            <span>Thành tiền:</span>
+                            <span class="fw-bold" id="subTotal">0đ</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between text-secondary mb-2">
+                            <span>Giảm giá Voucher:</span>
+                            <span class="fw-bold text-danger" id="discountValue">- 0đ</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between text-secondary mb-3">
+                            <span>Phí vận chuyển:</span>
+                            <span id="checkoutShippingFee">0đ</span>
+                        </div>
+
+                        <div
+                            class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary text-secondary">
+                            <span class="fw-bold fs-5">Tổng thanh toán:</span>
+                            <span class="fw-bold text-danger fs-4" id="finalTotal">0đ</span>
+                        </div>
+                    </div>
+
+                    <!-- THANH TOÁN -->
+                    <div class="card bg-black border-secondary p-4">
+
+                        <h5 class="mb-3 fw-bold text-primary-custom">3. Phương thức thanh toán</h5>
+
+                        <div class="d-flex flex-column gap-3">
+                            <label class="payment-option d-flex align-items-center gap-3 active cod-option"
+                                onclick="selectPayment('COD')">
+                                <input type="radio" name="paymentMethod" value="COD" checked
+                                    class="form-check-input mt-0">
+                                <i class="fa-solid fa-truck-fast fs-4 text-secondary"></i>
+                                <div>
+                                    <div class="fw-bold text-white">Thanh toán khi nhận hàng (COD)</div>
+                                    <div class="small text-secondary">Kiểm tra hàng trước khi thanh toán</div>
+                                </div>
+                            </label>
+
+                            <label class="payment-option d-flex align-items-center gap-3 bank-option"
+                                onclick="selectPayment('BANK')">
+                                <input type="radio" name="paymentMethod" value="BANK" class="form-check-input mt-0">
+                                <i class="fa-solid fa-qrcode fs-4 text-secondary"></i>
+                                <div>
+                                    <div class="fw-bold text-white">Chuyển khoản ngân hàng (QR)</div>
+                                    <div class="small text-secondary">Quét mã VietQR nhanh chóng</div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <button class="btn btn-primary-custom w-100 py-3 mt-4 fw-bold text-uppercase"
+                            onclick="processOrder()">
+                            ĐẶT HÀNG NGAY
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL QR -->
+    <div class="modal fade" id="qrModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content text-dark">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold">Quét mã thanh toán</h5>
+                </div>
+                <div class="modal-body text-center">
+                    <p>Vui lòng quét mã để hoàn tất thanh toán</p>
+                    <div class="border p-2 d-inline-block rounded mb-3">
+                        <img id="qrCodeImg" src="" class="img-fluid" style="max-width:250px;">
+                    </div>
+                    <h4 class="fw-bold text-danger mb-2" id="qrAmount">0đ</h4>
+                    <p class="small">Nội dung: <b id="qrContent"></b></p>
+
+                    <div id="pollingStatus" class="alert alert-warning small text-start">
+                        <div class="spinner-border spinner-border-sm me-2 text-warning"></div>Hệ thống đang chờ nhận
+                        tiền chuyển khoản.
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary fw-bold w-100" data-bs-dismiss="modal">
+                        Đóng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+    <div id="footer-placeholder"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/src/js/main.js"></script>
+
+    <script>
+        let cartItems = [];
+        let bankConfig = null;
+        let currentUser = null;
+        let userToken = "";
+        let paymentInterval = null;
+
+        // Biến này sẽ được đọc từ URL Query Params
+        const totalSummary = {
+            subTotal: 0,
+            discount: 0,
+            shippingFee: 0,
+            finalTotal: 0,
+            voucherCode: ""
+        };
+
+        document.addEventListener("DOMContentLoaded", async () => {
+
+            // 1. ĐỌC DỮ LIỆU TỪ QUERY PARAMS VÀ KIỂM TRA
+            if (!loadQueryData()) return;
+
+            // 2. Load Layout
+            try {
+                const headerRes = await fetch('/layout/header.html');
+                if (headerRes.ok) document.getElementById('header-placeholder').innerHTML = await headerRes.text();
+                const footerRes = await fetch('/layout/footer.html');
+                if (footerRes.ok) document.getElementById('footer-placeholder').innerHTML = await footerRes.text();
+                if (typeof initializeHeaderLogic === 'function') initializeHeaderLogic();
+            } catch (e) { }
+
+            // 3. KIỂM TRA ĐĂNG NHẬP & ĐIỀN FORM
+            if (!await loadUserData()) return;
+
+            // 4. HIỂN THỊ TỔNG KẾT VÀ TẢI BANK INFO
+            renderPriceSummary();
+            loadProductDetailsForRender();
+            fetchBankInfo();
+            document.getElementById('qrModal').addEventListener('hidden.bs.modal', (event) => {
+                clearInterval(paymentInterval);
+
+                // --- XỬ LÝ HỦY ĐƠN HÀNG KHI ĐÓNG MODAL ---
+                if (event.target.getAttribute('data-action') !== 'completed' && currentOrderId) {
+                    cancelTemporaryOrder(currentOrderId);
+                }
+                currentOrderId = null; // Xóa ID sau khi xử lý
+            });
+        });
+
+        /*  FUNCTION DEFINITIONS  */
+
+        /** Đọc dữ liệu từ URL Query Parameters */
+        function loadQueryData() {
+            const params = new URLSearchParams(window.location.search);
+            const encodedItems = params.get("items");
+            const parseAmount = (key) => {
+                const value = params.get(key);
+
+                return parseFloat(value.replace(/[^0-9]/g, '')) || 0;
+            };
+
+            totalSummary.subTotal = parseFloat(params.get("subTotal")) || 0;
+            totalSummary.discount = parseFloat(params.get("discount")) || 0;
+            totalSummary.shippingFee = parseFloat(params.get("shippingFee")) || 0;
+            totalSummary.finalTotal = parseFloat(params.get("finalTotal")) || 0;
+            totalSummary.voucherCode = params.get("voucherCode") || "";
+
+            if (!encodedItems || totalSummary.finalTotal <= 0) {
+                alert("Lỗi dữ liệu giỏ hàng. Vui lòng quay lại giỏ hàng.");
+                window.location.href = "/giohang";
+                return false;
+            }
+
+            try {
+                // cartItems chứa { maChiTiet, soLuong, donGia }
+                cartItems = JSON.parse(decodeURIComponent(encodedItems));
+                return true;
+            } catch (e) {
+                alert("Lỗi giỏ hàng! Không thể đọc dữ liệu.");
+                window.location.href = "/giohang";
+                return false;
+            }
+        }
+
+        /** Lấy thông tin người dùng từ localStorage và điền vào form */
+        async function loadUserData() {
+            const userStr = localStorage.getItem("user");
+            if (!userStr) {
+                alert("Vui lòng đăng nhập để thanh toán!");
+                window.location.href = "/dangnhap";
+                return false;
+            }
+            try {
+                const data = JSON.parse(userStr);
+                currentUser = data.user || data;
+                userToken = data.token || data.accessToken || "";
+
+                document.getElementById("fullName").value = currentUser.Ho_Ten || currentUser.hoTen || "";
+                document.getElementById("phoneNumber").value = currentUser.So_Dien_Thoai || currentUser.soDienThoai || "";
+                document.getElementById("address").value = currentUser.Dia_Chi || currentUser.diaChi || "";
+                document.getElementById("email").value = currentUser.Email || currentUser.email || "";
+                return true;
+            } catch {
+                alert("Lỗi phiên đăng nhập!");
+                localStorage.removeItem("user");
+                window.location.href = "/dangnhap";
+                return false;
+            }
+        }
+
+        // --- API 1: LẤY THÔNG TIN NGÂN HÀNG ---
+        async function fetchBankInfo() {
+            try {
+                const res = await fetch('/api/donhang/payment-info');
+                const data = await res.json();
+                if (data.success) {
+                    bankConfig = data.bankInfo;
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        /** Gọi API để lấy tên sản phẩm và hương vị, sau đó hiển thị chi tiết đơn hàng */
+        async function loadProductDetailsForRender() {
+            const listArea = document.getElementById("orderSummaryList");
+            const maChiTietList = cartItems.map(x => x.maChiTiet);
+
+            try {
+                // Endpoint giả định: /api/sanpham/details-by-cart
+                const res = await fetch("/api/sanpham/details-by-cart", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${userToken}`
+                    },
+                    body: JSON.stringify({ maChiTietList })
+                });
+
+                if (res.status === 404) {
+                    listArea.innerHTML = `<div class="text-warning small text-center">Lỗi 404: Vui lòng cấu hình endpoint /api/sanpham/details-by-cart</div>`;
+                    return;
+                }
+                if (res.status === 401 || res.status === 403) {
+                    listArea.innerHTML = `<div class="text-danger small text-center">Phiên đăng nhập hết hạn khi tải chi tiết sản phẩm.</div>`;
+                    return;
+                }
+
+                const details = await res.json();
+
+                let html = "";
+
+                // Map chi tiết tên vào cartItems và render
+                cartItems.forEach(item => {
+                    const d = details.find(x => x.Ma_Chi_Tiet === item.maChiTiet) || {};
+
+                    const name = d.Ten_San_Pham || `Sản phẩm #${item.maChiTiet}`;
+                    const flavor = d.Ten_Huong || "Tiêu chuẩn";
+
+                    const price = item.soLuong * item.donGia;
+
+                    html += `
+                        <div class="d-flex justify-content-between mb-2 small">
+                            <span class="text-secondary">${item.soLuong}x ${name} 
+                                <span class="text-secondary">(${flavor})</span>
+                            </span>
+                            <span class="fw-bold text-secondary">${formatCurrency(price)}</span>
+                        </div>
+                    `;
+                });
+
+                listArea.innerHTML = html;
+
+            } catch (e) {
+                console.error("Lỗi tải chi tiết sản phẩm:", e);
+                listArea.innerHTML = `<div class="text-danger small text-center">Lỗi tải chi tiết sản phẩm</div>`;
+            }
+        }
+
+        /** Hiển thị tóm tắt tiền từ Query Parameters */
+        function renderPriceSummary() {
+            // Kiểm tra formatCurrency (để tránh lỗi Identifier)
+            if (typeof formatCurrency !== 'function') {
+                console.error("formatCurrency is not defined.");
+                document.getElementById("subTotal").innerText = totalSummary.subTotal + 'đ';
+                document.getElementById("discountValue").innerText = '- ' + totalSummary.discount + 'đ';
+                document.getElementById("checkoutShippingFee").innerText = totalSummary.shippingFee + 'đ';
+                document.getElementById("finalTotal").innerText = totalSummary.finalTotal + 'đ';
+                return;
+            }
+
+            document.getElementById("subTotal").innerText = formatCurrency(totalSummary.subTotal);
+            document.getElementById("discountValue").innerText = `- ${formatCurrency(totalSummary.discount)}`;
+            document.getElementById("checkoutShippingFee").innerText =
+                totalSummary.shippingFee === 0 ? "FreeShip" : formatCurrency(totalSummary.shippingFee);
+
+            document.getElementById("finalTotal").innerText = formatCurrency(totalSummary.finalTotal);
+        }
+
+        window.selectPayment = function (method) {
+            document.querySelectorAll('.payment-option').forEach(el => el.classList.remove('active'));
+            const inputs = document.getElementsByName('paymentMethod');
+            inputs.forEach(input => {
+                if (input.value === method) {
+                    input.checked = true;
+                    input.parentElement.classList.add('active');
+                }
+            });
+        }
+
+        // --- QUAN TRỌNG: XỬ LÝ ĐẶT HÀNG ---
+        window.processOrder = async function () {
+            const fullName = document.getElementById('fullName').value;
+            const phone = document.getElementById('phoneNumber').value;
+            const address = document.getElementById('address').value;
+            const email = document.getElementById('email').value;
+            const note = document.getElementById('note').value;
+
+            if (!fullName || !phone || !address) {
+                alert("Vui lòng điền đầy đủ thông tin giao hàng!");
+                return;
+            }
+
+            if (totalSummary.finalTotal <= 0 || cartItems.length === 0) {
+                alert("Giỏ hàng trống hoặc tổng tiền không hợp lệ!");
+                return;
+            }
+
+            // Lấy ID chắc chắn
+            const userId = currentUser.Ma_Nguoi_Dung || currentUser.maNguoiDung || currentUser.id;
+            if (!userId) {
+                alert("Lỗi thông tin người dùng. Vui lòng đăng nhập lại.");
+                return;
+            }
+
+            const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+            const maThanhToan = paymentMethod === 'COD' ? 1 : 2;
+
+            const orderData = {
+                maNguoiDat: userId,
+                maThanhToan: maThanhToan,
+                tenNguoiNhan: fullName,
+                sdtNguoiNhan: phone,
+                emailNguoiNhan: email,
+                diaChiGiao: address,
+                phiGiaoHang: totalSummary.shippingFee, // Lấy từ Query Params
+                ghiChu: note,
+                items: cartItems, // Gửi chi tiết sản phẩm (cần cho TVP)
+                voucherCode: totalSummary.voucherCode // Gửi mã Voucher
+            };
+            orderData.lat = null;
+            orderData.lng = null;
+
+            try {
+                const res = await fetch('/api/donhang/checkout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${userToken}`
+                    },
+                    body: JSON.stringify(orderData)
+                });
+
+                // Kiểm tra khi token hết hạn
+                if (res.status === 401 || res.status === 403) {
+                    alert("Phiên đăng nhập hết hạn!");
+                    window.location.href = "/dangnhap";
+                    return;
+                }
+
+                const result = await res.json();
+
+                if (result.success) {
+                    const maDonHang = result.maDonHang;
+
+                    if (paymentMethod === 'COD') {
+                        alert("Đặt hàng thành công! Mã đơn: " + maDonHang);
+                        window.location.href = "/";
+                    } else {
+                        // Bắt đầu cơ chế Polling (timer) để kiểm tra xác nhận thanh toán
+                        showQRCode(maDonHang, totalSummary.finalTotal);
+                    }
+
+                    if (typeof updateCartBadge === 'function') updateCartBadge();
+                } else {
+                    alert(result.message || "Lỗi đặt hàng");
+                }
+
+            } catch (err) {
+                console.error(err);
+                alert("Lỗi kết nối server");
+            }
+        }
+
+        // --- HÀM START POLLING (Thay thế nút "Tôi đã thanh toán") ---
+        function startPaymentPolling(orderId, expectedAmount) {
+            const modalBody = document.querySelector('#qrModal .modal-body');
+            const footer = document.querySelector('#qrModal .modal-footer');
+
+            // Hiển thị thông báo chờ
+            modalBody.innerHTML = `
+                <div class="p-2 border border-2 border-dark d-inline-block rounded mb-3">
+                    <img id="qrCodeImg" src="${document.getElementById('qrCodeImg').src}" class="img-fluid" style="max-width: 250px;" alt="QR Code">
+                </div>
+                <h4 class="text-danger fw-bold mb-1" id="qrAmount">${formatCurrency(expectedAmount)}</h4>
+                <p class="small text-muted mb-3">Nội dung: <b id="qrContent" class="text-primary">DH${orderId}</b></p>
+                <div id="pollingStatus" class="alert alert-warning small text-start">
+                    <div class="spinner-border spinner-border-sm me-2 text-warning"></div>Hệ thống đang chờ nhận tiền chuyển khoản. Vui lòng giữ màn hình này.
+                </div>
+            `;
+
+            //Nút Thông báo
+            footer.innerHTML = `<button type="button" class="btn btn-secondary fw-bold w-100" data-bs-dismiss="modal">Đóng</button>`;
+
+            let attempts = 0;
+            const statusEl = document.getElementById('pollingStatus');
+
+            if (paymentInterval) clearInterval(paymentInterval);
+
+            paymentInterval = setInterval(async () => {
+                attempts++;
+
+                try {
+                    // API MỚI CẦN BẠN TẠO: Kiểm tra trạng thái thanh toán
+                    const res = await fetch(`/api/donhang/check-payment/${orderId}?amount=${expectedAmount}`);
+                    const result = await res.json();
+
+                    statusEl.innerHTML = `<div class="spinner-border spinner-border-sm me-2 text-warning"></div> Đang kiểm tra giao dịch... (Lần ${attempts})`;
+
+                    if (result.isPaid === true) {
+                        // THÀNH CÔNG: Dừng timer và cập nhật giao diện
+                        clearInterval(paymentInterval);
+                        statusEl.innerHTML = `<i class="fa-solid fa-check me-1"></i> **Thanh toán thành công! Đơn hàng đang được xử lý.**`;
+                        statusEl.classList.replace('alert-warning', 'alert-success');
+
+                        // Tự động chuyển hướng
+                        setTimeout(() => {
+                            alert("Thanh toán thành công! Đơn hàng đang được xử lý.");
+                            window.location.href = "/";
+                        }, 3000);
+                    }
+
+                    // Dừng sau 10 lần kiểm tra (khoảng 50 giây) nếu không thấy giao dịch
+                    if (attempts >= 10) {
+                        clearInterval(paymentInterval);
+                        statusEl.innerHTML = `<i class="fa-solid fa-circle-exclamation me-1"></i> **Hệ thống chưa nhận được giao dịch. Đơn hàng sẽ chuyển sang chờ duyệt.**`;
+                        statusEl.classList.replace('alert-warning', 'alert-danger');
+                        footer.querySelector('button').classList.replace('btn-secondary', 'btn-danger');
+                    }
+
+                } catch (e) {
+                    console.error("Lỗi Polling:", e);
+                }
+
+            }, 5000); // Kiểm tra mỗi 5 giây
+        }
+
+        // --- API HỦY ĐƠN HÀNG TẠM THỜI (MỚI) ---
+        async function cancelTemporaryOrder(orderId) {
+
+            try {
+                const res = await fetch('/api/donhang/cancel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userToken}` },
+                    body: JSON.stringify({ maDonHang: orderId, lyDo: "Khách hàng hủy thanh toán QR" })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    console.log(`Đã hủy đơn hàng tạm thời #DH${orderId}.`);
+                } else {
+                    console.error(`Không thể hủy đơn hàng tạm thời #DH${orderId}: ${data.message}`);
+                }
+            } catch (err) {
+                console.error("Lỗi kết nối hủy đơn hàng tạm thời:", err);
+            }
+        }
+
+
+        function showQRCode(orderId, amount) {
+            if (!bankConfig) {
+                alert("Lỗi: Không tải được thông tin ngân hàng.");
+                return;
+            }
+
+            currentOrderId = orderId;
+            const content = `DH${orderId}`;
+
+
+            // 1. Xử lý dữ liệu an toàn
+            let bankCode = bankConfig.Ten_Ngan_Hang.trim().replace(/ /g, "");
+
+            if (bankCode.length > 3 && bankCode.toUpperCase().includes("BANK")) {
+                bankCode = bankCode.replace("BANK", "").replace("bank", "");
+            }
+            bankCode = bankCode.substring(0, 3).toUpperCase();
+
+
+            const accNo = bankConfig.So_Tai_Khoan.trim().replace(/ /g, "");
+
+            // 2. Tạo Link
+            let qrUrl = `https://img.vietqr.io/image/${bankCode}-${accNo}-compact2.png`;
+            qrUrl += `?amount=${amount}&addInfo=${encodeURIComponent(content)}&accountName=${encodeURIComponent(bankConfig.Ten_Chu_Tai_Khoan)}`;
+
+            // --- DEBUG: In link ra để kiểm tra nếu ảnh lỗi ---
+            console.log("Link QR Code:", qrUrl);
+
+
+            // 3. Gán vào ảnh
+            document.getElementById('qrCodeImg').src = qrUrl;
+            if (typeof formatCurrency === 'function') {
+                document.getElementById('qrAmount').innerText = formatCurrency(amount);
+            } else {
+                document.getElementById('qrAmount').innerText = amount + 'đ';
+            }
+            document.getElementById('qrContent').innerText = content;
+
+            // Xóa hành động hủy mặc định của modal trước
+            document.getElementById('qrModal').setAttribute('data-action', 'pending');
+
+            // Gán lại nút Đóng/Hủy
+            const footer = document.querySelector('#qrModal .modal-footer');
+            footer.innerHTML = `<button type="button" class="btn btn-danger fw-bold w-100" data-bs-dismiss="modal" id="closeAndCancelBtn">
+                Hủy & Đóng (Xóa đơn hàng vừa tạo)
+            </button>`;
+
+            // Hiển thị modal và bắt đầu polling
+            const qrModal = new bootstrap.Modal(document.getElementById('qrModal'));
+            qrModal.show();
+            startPaymentPolling(orderId, amount);
+
+
+        }
+
+        window.finishOrder = function () {
+            // Hàm này giờ chỉ được gọi khi thanh toán thành công tự động
+            alert("Cảm ơn bạn đã thanh toán! Đơn hàng đang được xử lý.");
+            window.location.href = "/";
+        }
+        function selectPayment(method) {
+            document.querySelectorAll('.payment-option').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.payment-option').forEach(el => {
+                const input = el.querySelector(`input[value="${method}"]`);
+                if (input) {
+                    input.checked = true;
+                    el.classList.add('active');
+                }
+            });
+            // ĐÁNH DẤU ĐƠN HÀNG ĐÃ HOÀN TẤT THÀNH CÔNG
+            document.getElementById('qrModal').setAttribute('data-action', 'completed');
+
+            // Thay nút đóng thành nút OK (tránh hủy)
+            document.querySelector('#qrModal .modal-footer').innerHTML = `<button type="button" class="btn btn-success fw-bold w-100" onclick="window.location.href='/'">
+            <i class="fa-solid fa-check"></i> Hoàn tất
+        </button>`;
+        }
+    </script>
+</body>
+
+</html>
